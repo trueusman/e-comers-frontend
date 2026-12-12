@@ -60,7 +60,17 @@ export function backendUrl(path: string) {
 
 export async function backendFetch(path: string, options: RequestInit = {}) {
   const headers = new Headers(options.headers || {});
-  
+
+  // Send the JWT as a Bearer token. Cookies set by the API domain are not sent
+  // through the /express proxy, so Google sign-in (token in URL → localStorage)
+  // needs this for /api/auth/me and other protected routes.
+  if (typeof window !== "undefined" && !headers.has("Authorization")) {
+    const token = localStorage.getItem("token");
+    if (token && token !== "session") {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+  }
+
   // For client-side requests, always send cookies
   const finalOptions: RequestInit = {
     ...options,
